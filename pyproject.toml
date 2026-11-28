@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-blindfold"
+version = "0.1.0"
+description = "Audit LLM trading and forecasting backtests for look-ahead bias from memorized outcomes."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Jayan Juneja" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "pandas>=2.0", "scipy>=1.10", "matplotlib>=3.7"]
+keywords = ["llm", "backtesting", "look-ahead bias", "quant", "finance", "evaluation", "memorization"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Office/Business :: Financial :: Investment",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+llm-blindfold = "llm_blindfold.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/JayanJuneja/llm-blindfold"
+Issues = "https://github.com/JayanJuneja/llm-blindfold/issues"
+
+[tool.setuptools.packages.find]
+include = ["llm_blindfold*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
