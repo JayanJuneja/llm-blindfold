@@ -6,7 +6,7 @@ Ask a language model whether a 2021 headline about Nvidia is good news and it ma
 
 `llm-blindfold` tests for it. It reruns your strategy with company names and dates masked, compares performance on either side of the model's training cutoff, and asks the model point-blank what happened. Then it writes a report card that tells you how much of the backtest you can believe.
 
-![Demo report for a model that memorizes outcomes](docs/report-memorizer.png)
+![Demo report for a model that memorizes outcomes](https://raw.githubusercontent.com/JayanJuneja/llm-blindfold/main/docs/report-memorizer.png)
 
 > Research and evaluation only. This tool never places trades, never connects to a broker and does not give investment advice. It tells you whether a backtest can be trusted, nothing more.
 
@@ -59,7 +59,7 @@ A CSV with one row per piece of text:
 | `text` | headline, news snippet or any context you give the model |
 | `fwd_return` | realized return after `date`. Used for scoring only. The strategy never sees it. |
 
-Aliases are optional but matter a lot. Pass `{"NVDA": ["Nvidia", "the Santa Clara chipmaker"]}` as JSON, or a CSV with `ticker,alias`. See [examples/aliases.json](examples/aliases.json).
+Aliases are optional but matter a lot. Pass `{"NVDA": ["Nvidia", "the Santa Clara chipmaker"]}` as JSON, or a CSV with `ticker,alias`. See [examples/aliases.json](https://github.com/JayanJuneja/llm-blindfold/blob/main/examples/aliases.json).
 
 ## How the audits work
 
@@ -161,6 +161,6 @@ Frameworks such as TradingAgents fetch their own news and prices by ticker. Blin
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The one rule: the demo controls must keep separating. If a change makes the honest model look guilty or lets the memorizer go free, fix the method. Don't tune the numbers.
+See [CONTRIBUTING.md](https://github.com/JayanJuneja/llm-blindfold/blob/main/CONTRIBUTING.md). The one rule: the demo controls must keep separating. If a change makes the honest model look guilty or lets the memorizer go free, fix the method. Don't tune the numbers.
 
 MIT licensed. © 2026 Jayan Juneja.
