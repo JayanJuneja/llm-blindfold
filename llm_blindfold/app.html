@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blindfold Audit Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap">
+<style>
+:root{
+  --paper:#ECEEF2; --sheet:#F6F7F9; --ink:#161A22; --muted:#5B6475; --rule:#CDD2DA;
+  --cobalt:#2B47C9; --clean:#1E6F55; --some:#A8660B; --likely:#B0261C;
+  --f-display:"Archivo","Avenir Next Condensed","Arial Narrow",sans-serif;
+  --f-body:"Newsreader","Charter","Iowan Old Style",Georgia,serif;
+  --f-data:"JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--f-body);-webkit-font-smoothing:antialiased;
+  padding:0 max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 0 80px}
+.strip{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:12px/1.4 var(--f-data);letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--ink);padding-bottom:12px}
+.strip b{color:var(--ink);font-weight:600}
+header{padding:44px 0 36px;display:grid;gap:14px;border-bottom:1px solid var(--rule)}
+h1{margin:0;font:800 clamp(56px,9vw,112px)/.86 var(--f-display);font-stretch:68%;letter-spacing:-.01em;text-transform:uppercase}
+.lede{margin:0;max-width:640px;font-size:21px;line-height:1.45;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:48px;padding-top:40px}
+@media (min-width:980px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}.file{position:sticky;top:20px;align-self:start}}
+
+/* intake form */
+form{display:grid;gap:0}
+.sec{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 18px;padding:26px 0;border-top:1px solid var(--rule)}
+.sec:first-child{border-top:0;padding-top:0}
+.no{font:600 30px/1 var(--f-data);color:var(--cobalt)}
+.sec h2{margin:0 0 4px;font:700 26px/1.1 var(--f-display);font-stretch:80%;text-transform:uppercase;letter-spacing:.01em}
+.sec .hint{margin:0 0 18px;color:var(--muted);font-size:16px}
+.body{display:grid;gap:16px}
+label{display:grid;gap:6px;font:500 11.5px/1.3 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+input,select{font:500 16px/1.2 var(--f-data);color:var(--ink);background:var(--sheet);border:1px solid var(--ink);border-radius:0;
+  padding:12px 12px;width:100%;min-width:0;appearance:none;-webkit-appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+input:focus-visible,select:focus-visible,button:focus-visible,.drop:focus-within{outline:3px solid var(--cobalt);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
+.seg button{font:600 13px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;padding:14px 10px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.drop{position:relative;border:1.5px dashed var(--ink);background:var(--sheet);padding:26px 22px;display:grid;gap:6px;cursor:pointer}
+.drop.over{background:#E2E7F8;border-color:var(--cobalt)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop strong{font:700 22px/1.15 var(--f-display);font-stretch:80%;text-transform:uppercase}
+.drop .cols{font:12px/1.5 var(--f-data);color:var(--muted)}
+.drop .picked{font:600 13px/1.4 var(--f-data);color:var(--cobalt);word-break:break-all}
+.small{font-size:15px;color:var(--muted);margin:0}
+.small a,.links a{color:var(--cobalt);text-underline-offset:3px}
+.tickers{text-transform:uppercase;font-size:20px;letter-spacing:.04em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 11.5px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;padding:7px 9px;border:1px solid var(--rule);color:var(--muted)}
+.chip.on{border-color:var(--clean);color:var(--clean)}
+.est{font:500 13px/1.4 var(--f-data);color:var(--ink);border-left:3px solid var(--cobalt);padding:4px 0 4px 12px}
+.go{margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;border:0;background:var(--ink);color:var(--paper);
+  padding:22px 24px;cursor:pointer;font:800 30px/1 var(--f-display);font-stretch:70%;text-transform:uppercase;letter-spacing:.02em}
+.go:hover{background:#252B38}
+.go:disabled{background:#6B7283;cursor:progress}
+.go span:last-child{font-family:var(--f-data);font-weight:500}
+.hidden{display:none !important}
+
+/* case file */
+.file{border:1px solid var(--ink);background:var(--sheet)}
+.file-head{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ink);
+  font:600 12px/1.3 var(--f-data);letter-spacing:.08em;text-transform:uppercase}
+.file-head span:last-child{color:var(--muted);font-weight:500}
+.file-body{padding:22px 20px 24px;display:grid;gap:18px}
+.empty{color:var(--muted);font-size:18px;margin:0;padding:30px 0}
+.empty b{display:block;color:var(--ink);font:700 28px/1.05 var(--f-display);font-stretch:75%;text-transform:uppercase;margin-bottom:8px}
+.bar{height:6px;background:var(--rule)}
+.bar i{display:block;height:100%;width:0;background:var(--cobalt);transition:width .4s ease}
+.count{display:flex;justify-content:space-between;font:12px/1.3 var(--f-data);color:var(--muted)}
+.log{margin:0;padding:12px 14px;list-style:none;background:var(--ink);color:#C9CFDA;font:12.5px/1.6 var(--f-data);max-height:260px;overflow:auto}
+.log li::before{content:"› ";color:#7F93F5}
+.log li.err{color:#FF9C90}
+.stamp{justify-self:start;border:3px solid currentColor;padding:8px 14px 6px;font:800 34px/1 var(--f-display);font-stretch:70%;
+  text-transform:uppercase;letter-spacing:.02em;transform:rotate(-2deg)}
+.stamp.clean{color:var(--clean)} .stamp.some{color:var(--some)} .stamp.likely{color:var(--likely)}
+.claim{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.claim .k{font:11.5px/1.3 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block}
+.claim .old{font:700 34px/1 var(--f-display);font-stretch:80%;color:var(--muted);text-decoration:line-through;text-decoration-color:var(--likely);text-decoration-thickness:3px}
+.claim .new{font:800 52px/1 var(--f-display);font-stretch:75%}
+.claim .arrow{font:500 22px/1 var(--f-data);color:var(--muted)}
+.reasons{margin:0;padding-left:18px;color:var(--muted);font-size:16px}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:600 12.5px/1 var(--f-data);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;padding:13px 14px;border:1px solid var(--ink);color:var(--ink);background:transparent}
+.btn.primary{background:var(--ink);color:var(--paper)}
+
+/* history */
+.history:empty{display:none}
+.history{margin-top:64px;border-top:1px solid var(--ink);padding-top:18px}
+.history h2{margin:0 0 14px;font:700 26px/1.1 var(--f-display);font-stretch:80%;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font:13px/1.4 var(--f-data)}
+th{text-align:left;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11.5px;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule)}
+td{padding:11px 10px 11px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td a{color:var(--cobalt)}
+.v{font-weight:600}.v.clean{color:var(--clean)}.v.some{color:var(--some)}.v.likely{color:var(--likely)}
+.scroll{overflow-x:auto}
+.foot{margin-top:56px;font:12px/1.6 var(--f-data);color:var(--muted);border-top:1px solid var(--rule);padding-top:14px}
+@media (max-width:560px){.sec{grid-template-columns:1fr}.no{font-size:22px;margin-bottom:6px}.go{font-size:24px}.claim .new{font-size:42px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="strip"><span><b>llm-blindfold</b> / audit desk</span><span id="envline">local · research only · never trades</span></div>
+  <header>
+    <h1>Open a case.</h1>
+    <p class="lede">Bring the headlines a strategy traded on, name the model, and get a report card on whether its returns are reading or remembering.</p>
+  </header>
+
+  <div class="grid">
+    <form id="f" novalidate>
+      <section class="sec">
+        <div class="no">01</div>
+        <div>
+          <h2>Evidence</h2>
+          <p class="hint">Your own file, or let the desk collect real headlines and prices for you.</p>
+          <div class="body">
+            <div class="seg" role="group" aria-label="Where the data comes from">
+              <button type="button" data-src="upload" aria-pressed="true">Upload a CSV</button>
+              <button type="button" data-src="fetch" aria-pressed="false">Fetch from the web</button>
+            </div>
+            <div id="pane-upload" class="body">
+              <div class="drop" id="drop">
+                <input type="file" name="data" id="data" accept=".csv,text/csv" aria-label="CSV file">
+                <strong>Drop a CSV here, or choose one</strong>
+                <span class="cols">date · ticker · company · text · fwd_return</span>
+                <span class="picked" id="picked"></span>
+              </div>
+              <label>Aliases (optional, JSON or CSV)
+                <input type="file" name="aliases" accept=".json,.csv,application/json,text/csv">
+              </label>
+              <p class="small">One row per headline; <code>fwd_return</code> is what the stock did next and is never shown to the model. <a href="/template.csv">Download a template</a>.</p>
+            </div>
+            <div id="pane-fetch" class="body hidden">
+              <label>Tickers
+                <input class="tickers" name="tickers" placeholder="AAPL, MSFT, NVDA" autocomplete="off" spellcheck="false">
+              </label>
+              <div class="row">
+                <label>From <input type="date" name="start" value="2022-07-01"></label>
+                <label>To <input type="date" name="end" value="2023-06-30"></label>
+              </div>
+              <p class="small">Headlines from Google News (personal, non-commercial use) and prices from Yahoo Finance. Each headline is traded on the trading day after it appears, so the data itself can’t peek ahead. Roughly one request per ticker-month.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="no">02</div>
+        <div>
+          <h2>Suspect</h2>
+          <p class="hint">The model under audit, and the date its training data ends.</p>
+          <div class="body">
+            <label>Model <select name="model" id="model"></select></label>
+            <label id="customwrap" class="hidden">Model spec
+              <input name="custom_model" placeholder="openai-compat:http://localhost:1234/v1:my-model" spellcheck="false">
+            </label>
+            <div class="chips" id="chips"></div>
+            <label>Training cutoff <input type="date" name="cutoff" value="2023-01-01" required></label>
+            <p class="small">Use the vendor’s published cutoff. You need at least 30 headlines on each side of it.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="no">03</div>
+        <div>
+          <h2>Budget</h2>
+          <p class="hint">Every reply is cached, so running the same case again costs nothing.</p>
+          <div class="body">
+            <div class="row">
+              <label>Headlines to score <input type="number" name="sample" min="60" step="20" value="400"></label>
+              <label>Memory questions <input type="number" name="probe_size" min="20" step="10" value="100"></label>
+              <label>Hard cap on calls <input type="number" name="max_calls" min="1" placeholder="none"></label>
+            </div>
+            <div class="est" id="est"></div>
+          </div>
+        </div>
+      </section>
+
+      <button class="go" id="go" type="submit"><span>Run the audit</span><span>→</span></button>
+    </form>
+
+    <aside class="file" aria-live="polite">
+      <div class="file-head"><span>Case file</span><span id="caseid">no case open</span></div>
+      <div class="file-body" id="file">
+        <p class="empty"><b>Nothing on the desk yet.</b>Fill in the form and run it. Progress and the verdict show up here.</p>
+      </div>
+    </aside>
+  </div>
+
+  <section class="history" id="history"></section>
+  <p class="foot">Runs on this machine only. API keys are read from the shell that started the app, never typed here. This tool audits backtests; it does not place trades or give investment advice.</p>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const VCLASS = {"Clean": "clean", "Some leakage suspected": "some", "Likely memorization": "likely"};
+let source = "upload", timer = null;
+
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  source = b.dataset.src;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  $("#pane-upload").classList.toggle("hidden", source !== "upload");
+  $("#pane-fetch").classList.toggle("hidden", source !== "fetch");
+}));
+
+const drop = $("#drop"), file = $("#data");
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, () => drop.classList.remove("over")));
+drop.addEventListener("drop", ev => { ev.preventDefault(); if (ev.dataTransfer.files.length) { file.files = ev.dataTransfer.files; showPicked(); } });
+file.addEventListener("change", showPicked);
+function showPicked() { const f = file.files[0]; $("#picked").textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(0)} KB` : ""; }
+
+function estimate() {
+  const f = $("#f"), s = +f.sample.value || 0, p = +f.probe_size.value || 0, cap = f.max_calls.value;
+  const mock = $("#model").value.startsWith("mock:");
+  $("#est").textContent = `Up to ${(2 * s + p).toLocaleString()} model calls` + (cap ? `, stopped at ${(+cap).toLocaleString()}` : "") +
+    (mock ? ". Demo model: free and instant." : ". Repeats come from the cache.");
+}
+$("#f").addEventListener("input", estimate);
+
+async function loadEnv() {
+  let env = {anthropic_key: false, ollama: [], version: ""};
+  try { env = await (await fetch("/api/env")).json(); } catch (e) {}
+  const sel = $("#model"); sel.textContent = "";
+  const group = (label, items) => { const g = el("optgroup"); g.label = label; items.forEach(([v, t, off]) => { const o = el("option", null, t); o.value = v; o.disabled = !!off; g.append(o); }); sel.append(g); };
+  group("Free demo controls", [["mock:honest", "Fake honest model: reads tone only"], ["mock:memorizer", "Fake memorizer: cheats on purpose"]]);
+  const need = env.anthropic_key ? "" : " (set ANTHROPIC_API_KEY)";
+  group("Claude", [["anthropic:claude-haiku-5-5", "Claude Haiku 5.5" + need, !env.anthropic_key], ["anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5" + need, !env.anthropic_key]]);
+  group("Ollama on this computer", env.ollama.length ? env.ollama.map(m => ["openai-compat:http://localhost:11434/v1:" + m, m]) : [["", "Ollama not running", true]]);
+  group("Other", [["custom", "Custom spec…"]]);
+  sel.value = "mock:memorizer";
+  const chips = $("#chips"); chips.textContent = "";
+  chips.append(el("span", "chip" + (env.anthropic_key ? " on" : ""), env.anthropic_key ? "Claude key found" : "No Claude key"));
+  chips.append(el("span", "chip" + (env.ollama.length ? " on" : ""), env.ollama.length ? `Ollama · ${env.ollama.length} model${env.ollama.length > 1 ? "s" : ""}` : "Ollama off"));
+  if (env.version) $("#envline").textContent = `v${env.version} · local · research only · never trades`;
+  estimate();
+}
+$("#model").addEventListener("change", () => { $("#customwrap").classList.toggle("hidden", $("#model").value !== "custom"); estimate(); });
+
+$("#f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const fd = new FormData($("#f")); fd.set("source", source);
+  if (source === "upload") fd.delete("tickers"); else { fd.delete("data"); fd.delete("aliases"); }
+  if (source === "upload" && !file.files.length) return showError("Choose a CSV file first, or switch to Fetch from the web.");
+  if (source === "fetch" && !$("#f").tickers.value.trim()) return showError("Type at least one ticker.");
+  $("#go").disabled = true; $("#go").firstElementChild.textContent = "Running…";
+  try {
+    const r = await fetch("/api/run", {method: "POST", body: fd});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "the server refused the request");
+    $("#caseid").textContent = j.id; poll(j.id);
+  } catch (e) { showError(e.message); }
+});
+
+function reset() { $("#go").disabled = false; $("#go").firstElementChild.textContent = "Run the audit"; }
+function showError(msg) {
+  reset(); const f = $("#file"); f.textContent = "";
+  f.append(el("p", "stamp likely", "Stopped")); f.append(el("p", "small", msg));
+}
+
+function poll(id) {
+  clearTimeout(timer);
+  fetch("/api/case/" + id).then(r => r.json()).then(s => {
+    render(s);
+    if (s.status === "running") timer = setTimeout(() => poll(id), 700);
+    else { reset(); loadHistory(); }
+  }).catch(() => { timer = setTimeout(() => poll(id), 1500); });
+}
+
+function render(s) {
+  const f = $("#file"); f.textContent = "";
+  if (s.status === "done") {
+    const v = s.summary;
+    f.append(el("p", "stamp " + (VCLASS[v.verdict] || ""), v.verdict));
+    const c = el("div", "claim");
+    const a = el("div"); a.append(el("span", "k", "Claimed"), el("span", "old", v.claimed));
+    const b = el("div"); b.append(el("span", "k", "Leakage-adjusted"), el("span", "new", v.adjusted));
+    c.append(a, el("span", "arrow", "→"), b); f.append(c);
+    if (v.reasons && v.reasons.length) { const ul = el("ul", "reasons"); v.reasons.forEach(r => ul.append(el("li", null, r))); f.append(ul); }
+    f.append(el("p", "small", `${v.model} · cutoff ${v.cutoff} · ${v.rows} headlines · ${v.new_calls} new calls, ${v.cached} cached`));
+    const act = el("div", "actions");
+    const link = (href, text, cls) => { const x = el("a", "btn" + (cls ? " " + cls : ""), text); x.href = href; if (cls) x.target = "_blank"; x.rel = "noopener"; return x; };
+    act.append(link(`/cases/${s.id}/report.html`, "Open the full report", "primary"), link(`/cases/${s.id}/data.csv`, "Data CSV"), link(`/cases/${s.id}/report.json`, "JSON"));
+    f.append(act);
+  } else {
+    const pctDone = s.total ? Math.min(100, Math.round(100 * s.done / s.total)) : 3;
+    const bar = el("div", "bar"); const i = el("i"); i.style.width = pctDone + "%"; bar.append(i); f.append(bar);
+    const cnt = el("div", "count"); cnt.append(el("span", null, s.status === "error" ? "stopped" : (s.total ? "scoring" : "collecting data")), el("span", null, s.total ? `${s.done.toLocaleString()} / ${s.total.toLocaleString()} calls` : ""));
+    f.append(cnt);
+  }
+  const log = el("ul", "log");
+  s.log.forEach(line => log.append(el("li", line.startsWith("Stopped") ? "err" : null, line)));
+  f.append(log); log.scrollTop = log.scrollHeight;
+}
+
+async function loadHistory() {
+  let rows = [];
+  try { rows = await (await fetch("/api/cases")).json(); } catch (e) {}
+  const h = $("#history"); h.textContent = "";
+  if (!rows.length) return;
+  h.append(el("h2", null, "Past cases"));
+  const wrap = el("div", "scroll"), t = el("table"), head = el("tr");
+  ["Opened", "Data", "Model", "Verdict", "Claimed → adjusted", ""].forEach(x => head.append(el("th", null, x)));
+  t.append(head);
+  rows.forEach(r => {
+    const tr = el("tr");
+    const when = r.id.slice(0, 4) + "-" + r.id.slice(4, 6) + "-" + r.id.slice(6, 8) + " " + r.id.slice(9, 11) + ":" + r.id.slice(11, 13);
+    tr.append(el("td", null, when), el("td", null, r.source), el("td", null, r.model), el("td", "v " + (VCLASS[r.verdict] || ""), r.verdict), el("td", null, `${r.claimed} → ${r.adjusted}`));
+    const td = el("td"); const a = el("a", null, "Report"); a.href = `/cases/${r.id}/report.html`; a.target = "_blank"; a.rel = "noopener"; td.append(a); tr.append(td);
+    t.append(tr);
+  });
+  wrap.append(t); h.append(wrap);
+}
+
+loadEnv(); loadHistory();
+</script>
+</body>
+</html>

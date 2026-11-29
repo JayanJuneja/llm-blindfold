@@ -186,3 +186,84 @@ def test_demo_cli_writes_reports(tmp_path):
         assert (tmp_path / f"{stem}.html").read_text().startswith("<!doctype html>")
         assert (tmp_path / f"{stem}.md").exists()
     assert json.loads((tmp_path / "memorizer.json").read_text())["verdict"]["label"] == LIKELY
+
+
+# ------------------------------------------------------------- fetch and app (offline)
+
+RSS = b"""<?xml version="1.0"?><rss><channel>
+<item><title>Halvorsen beats estimates - Reuters</title><pubDate>Tue, 03 Jan 2023 08:00:00 GMT</pubDate><source>Reuters</source></item>
+<item><title>Halvorsen cuts guidance - Bloomberg</title><pubDate>Fri, 06 Jan 2023 08:00:00 GMT</pubDate><source>Bloomberg</source></item>
+<item><title>no date</title></item>
+</channel></rss>"""
+
+CHART = {"chart": {"result": [{"meta": {"gmtoffset": -18000, "longName": "Halvorsen Robotics Inc.", "shortName": "Halvorsen"},
+                               "timestamp": [1672756200, 1672842600, 1672929000, 1673015400, 1673274600],
+                               "indicators": {"adjclose": [{"adjclose": [100.0, 110.0, 99.0, 99.0, 108.9]}]}}]}}
+
+
+def test_parse_rss_strips_source_and_skips_undated():
+    from llm_blindfold.fetch import parse_rss
+    items = parse_rss(RSS)
+    assert [i["title"] for i in items] == ["Halvorsen beats estimates", "Halvorsen cuts guidance"]
+    assert items[0]["date"] == "2023-01-03"
+
+
+def test_align_trades_the_day_after_publication():
+    from llm_blindfold.fetch import align, parse_chart
+    prices, info = parse_chart(json.dumps(CHART).encode())
+    assert info["name"] == "Halvorsen Robotics Inc." and len(prices) == 5
+    heads = [{"date": "2023-01-03"}, {"date": "2023-01-06"}, {"date": "2023-01-09"}]
+    out = align(heads, prices, horizon=1, lag=1)
+    assert out[0] == ("2023-01-04", pytest.approx(99 / 110 - 1))  # published Tue, traded at Wed close
+    assert out[1] is None and out[2] is None  # no price two days later
+    same = align(heads[:1], prices, horizon=1, lag=0)
+    assert same[0] == ("2023-01-03", pytest.approx(0.10))
+
+
+def test_bad_tickers_and_missing_prices_are_clear_errors():
+    from llm_blindfold.fetch import FetchError, build_dataset, parse_chart
+    with pytest.raises(FetchError):
+        build_dataset(["not a ticker!"], "2023-01-01", "2023-02-01")
+    with pytest.raises(FetchError, match="no prices"):
+        parse_chart(b'{"chart":{"result":null,"error":{"description":"No data found"}}}', "ZZZZ")
+
+
+def test_cli_reports_missing_file_without_traceback(capsys):
+    assert main(["audit", "--data", "missing.csv", "--model", "mock:honest", "--cutoff", CUT]) == 2
+    assert "file not found: missing.csv" in capsys.readouterr().err
+
+
+def test_app_runs_an_uploaded_case(tmp_path, market):
+    import threading
+    import time
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+    from llm_blindfold.app import App, make_handler
+
+    df, _ = market
+    app = App(str(tmp_path))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(app))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        assert b"Open a case" in urllib.request.urlopen(base + "/").read()
+        b = "----blindfoldtest"
+        fields = {"source": "upload", "model": "mock:memorizer", "cutoff": CUT, "sample": "300", "probe_size": "60"}
+        body = "".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in fields.items()).encode()
+        body += (f'--{b}\r\nContent-Disposition: form-data; name="data"; filename="m.csv"\r\nContent-Type: text/csv\r\n\r\n'.encode()
+                 + df.to_csv(index=False).encode() + f"\r\n--{b}--\r\n".encode())
+        req = urllib.request.Request(base + "/api/run", data=body, headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+        cid = json.loads(urllib.request.urlopen(req).read())["id"]
+        for _ in range(240):
+            state = json.loads(urllib.request.urlopen(f"{base}/api/case/{cid}").read())
+            if state["status"] != "running":
+                break
+            time.sleep(0.25)
+        assert state["status"] == "done", state
+        assert state["summary"]["verdict"] == LIKELY
+        assert urllib.request.urlopen(f"{base}/cases/{cid}/report.html").read().startswith(b"<!doctype html>")
+        assert json.loads(urllib.request.urlopen(base + "/api/cases").read())[0]["id"] == cid
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(f"{base}/cases/{cid}/..%2Fsecret")
+    finally:
+        srv.shutdown()

@@ -13,3 +13,5 @@ reports/
 
 # macOS
 .DS_Store
+.blindfold_fetch/
+data/

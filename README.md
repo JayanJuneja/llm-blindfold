@@ -28,6 +28,26 @@ Detector check: passed. Honest control is clean and the memorizer is caught.
 
 The honest mock only reads tone words. The memorizer knows every outcome before its fake training cutoff and uses that knowledge whenever it can see a ticker and a date. Once the leakage is removed, the memorizer's 263% shrinks to the honest model's 22.4%, which is the return the headlines can actually support. Reports land in `reports/demo/` as HTML, Markdown and JSON.
 
+### Use the web app
+
+```bash
+llm-blindfold app
+```
+
+This opens a local page at `http://127.0.0.1:8750`. Upload your own CSV, or type a few tickers and let it collect real headlines and prices. Then pick a model and a training cutoff and press **Run the audit**. Progress and the verdict appear beside the form, the full report opens in a new tab, and every case is kept in `reports/app/` with a list of past cases. The two fake models are free, so you can try the whole flow without an API key.
+
+The app only listens on your own machine. API keys come from the shell that started it and are never typed into the page.
+
+### Fetch real headlines
+
+```bash
+llm-blindfold fetch --tickers AAPL,MSFT,NVDA --start 2022-07-01 --end 2023-06-30 --out data/news.csv
+```
+
+This writes a ready-to-audit CSV (plus an aliases file) from Google News headlines and Yahoo Finance daily prices. Neither needs a key. Google News only gives the day a story was published, not the time, so each headline is traded at the close of the next trading day. That way a story that came out after the bell can't leak into its own return. Responses are cached in `.blindfold_fetch/`, so a rerun makes no new requests.
+
+Both sources are unofficial. Google's feed is for personal, non-commercial use, and Yahoo's endpoint can change without notice. They're fine for checking a model yourself. For published research or a product, use a licensed news feed and upload it as a CSV.
+
 ### Audit a real model
 
 ```bash
@@ -157,6 +177,7 @@ Frameworks such as TradingAgents fetch their own news and prices by ticker. Blin
 - Per-company leakage, to show which names the model remembers best.
 - Multi-day horizons with overlapping-return corrections.
 - Batch APIs for cheaper large audits.
+- More news sources for `fetch` (SEC 8-K filings, licensed feeds).
 - A small benchmark of real headlines with permissive licensing.
 
 ## Contributing

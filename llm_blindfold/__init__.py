@@ -4,7 +4,7 @@ Research and evaluation only. Nothing here trades, connects to a broker or
 gives investment advice.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .anonymize import Anonymizer, mask_dates, scan_residual
 from .audits import blindfold_test, cutoff_test, hygiene_checks, memory_probe, verdict

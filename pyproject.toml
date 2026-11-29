@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-blindfold"
-version = "0.1.0"
+version = "0.2.0"
 description = "Audit LLM trading and forecasting backtests for look-ahead bias from memorized outcomes."
 readme = "README.md"
 license = "MIT"
@@ -37,3 +37,6 @@ include = ["llm_blindfold*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+llm_blindfold = ["app.html"]

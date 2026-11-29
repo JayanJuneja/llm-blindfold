@@ -1,4 +1,4 @@
-"""Command line: `llm-blindfold demo` and `llm-blindfold audit`."""
+"""Command line: `llm-blindfold demo | fetch | audit | app`."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import List, Optional
 from . import __version__
 from .audits import CLEAN, LIKELY
 from .data import load_aliases, load_dataset
+from .fetch import FetchError, Fetcher, build_dataset, save
 from .llm import BudgetExceeded, CachedLLM, MockHonestLLM, MockMemorizerLLM, from_spec
 from .pipeline import run_audit
 from .report import pct, write_report
@@ -71,6 +72,25 @@ def cmd_audit(args) -> int:
     return 0
 
 
+def cmd_fetch(args) -> int:
+    tickers = [t for t in args.tickers.replace(" ", ",").split(",") if t]
+    fetcher = Fetcher(cache_dir=None if args.no_cache else args.cache, delay=args.delay)
+    print(f"Fetching {len(tickers)} ticker(s), {args.start} to {args.end}. "
+          "Headlines: Google News RSS (personal, non-commercial use). Prices: Yahoo Finance.")
+    df, aliases = build_dataset(tickers, args.start, args.end, horizon=args.horizon, lag=0 if args.same_day else 1,
+                                window_days=args.window, fetcher=fetcher, progress=print)
+    data, al = save(df, aliases, args.out)
+    print(f"\n{len(df):,} headlines, {df.date.min()} to {df.date.max()}. Saved {data} and {al}")
+    print(f"Next: llm-blindfold audit --data {data} --aliases {al} --model <spec> --cutoff YYYY-MM-DD")
+    return 0
+
+
+def cmd_app(args) -> int:
+    from .app import serve
+    serve(args.host, args.port, args.runs, open_browser=not args.no_browser)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="llm-blindfold",
                                 description="Audit LLM trading backtests for look-ahead bias. Research only; never trades.")
@@ -89,29 +109,58 @@ def build_parser() -> argparse.ArgumentParser:
                               "  openai-compat:<base_url>:<model>      e.g. openai-compat:http://localhost:11434/v1:llama3.1\n"
                               "  mock:honest | mock:memorizer          controls")
     a.add_argument("--data", required=True, help="CSV with date,ticker,company,text,fwd_return")
-    a.add_argument("--model", required=True)
+    a.add_argument("--model", required=True, help="which model to test; see model specs below")
     a.add_argument("--cutoff", required=True, help="the model's training cutoff, YYYY-MM-DD")
     a.add_argument("--aliases", help="JSON {ticker: [alias, ...]} or CSV ticker,alias")
-    a.add_argument("--out", default="reports")
+    a.add_argument("--out", default="reports", help="folder for the reports")
     a.add_argument("--name", default="report", help="file stem for the reports")
     a.add_argument("--sample", type=int, default=400, help="rows to score, balanced around the cutoff (0 = all)")
     a.add_argument("--probe-size", type=int, default=100, help="direct memory questions to ask")
     a.add_argument("--max-calls", type=int, default=None, help="hard cap on uncached model calls")
-    a.add_argument("--cache", default=".blindfold_cache.sqlite")
-    a.add_argument("--no-cache", action="store_true")
+    a.add_argument("--cache", default=".blindfold_cache.sqlite", help="file that stores model replies")
+    a.add_argument("--no-cache", action="store_true", help="ask the model again instead of reusing replies")
     a.add_argument("--horizon", type=int, default=1, help="days covered by fwd_return")
-    a.add_argument("--cost-bps", type=float, default=10.0)
+    a.add_argument("--cost-bps", type=float, default=10.0, help="trading cost per unit of turnover, in basis points")
     a.add_argument("--trials", type=int, default=1, help="strategy variants you tried, for the deflated Sharpe")
-    a.add_argument("--boot", type=int, default=1000)
+    a.add_argument("--boot", type=int, default=1000, help="bootstrap resamples for p-values")
     a.add_argument("--show-date", action="store_true", help="keep the date visible in the blindfolded arm")
-    a.add_argument("--seed", type=int, default=0)
+    a.add_argument("--seed", type=int, default=0, help="random seed, for reproducible runs")
     a.set_defaults(fn=cmd_audit)
+
+    f = sub.add_parser("fetch", help="build a dataset from Google News headlines and Yahoo Finance prices")
+    f.add_argument("--tickers", required=True, help="comma-separated, e.g. AAPL,MSFT,NVDA")
+    f.add_argument("--start", required=True, help="first headline date, YYYY-MM-DD")
+    f.add_argument("--end", required=True, help="last headline date, YYYY-MM-DD")
+    f.add_argument("--out", default="data/news.csv", help="CSV to write; aliases go next to it")
+    f.add_argument("--horizon", type=int, default=1, help="trading days covered by fwd_return")
+    f.add_argument("--same-day", action="store_true",
+                   help="trade on the publication day instead of the next trading day (only if your timestamps are exact)")
+    f.add_argument("--window", type=int, default=30, help="days per news request; smaller finds more headlines but is slower")
+    f.add_argument("--delay", type=float, default=1.0, help="seconds between requests")
+    f.add_argument("--cache", default=".blindfold_fetch", help="folder for cached responses")
+    f.add_argument("--no-cache", action="store_true")
+    f.set_defaults(fn=cmd_fetch)
+
+    w = sub.add_parser("app", help="open the local web app: upload a CSV or fetch tickers, then audit")
+    w.add_argument("--host", default="127.0.0.1")
+    w.add_argument("--port", type=int, default=8750)
+    w.add_argument("--runs", default="reports/app", help="where uploaded data and reports are kept")
+    w.add_argument("--no-browser", action="store_true")
+    w.set_defaults(fn=cmd_app)
     return p
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except FileNotFoundError as e:
+        print(f"error: file not found: {e.filename}", file=sys.stderr)
+    except (ValueError, RuntimeError) as e:  # FetchError and missing API keys are RuntimeErrors
+        print(f"error: {e}", file=sys.stderr)
+    except KeyboardInterrupt:
+        print("\nstopped.", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":
